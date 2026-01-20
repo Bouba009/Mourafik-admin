@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <!-- Chart.js (للإحصائيات) -->
+    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
@@ -23,7 +23,6 @@
             --accent-color: #10b981;
             --gold: #f59e0b;
             --bg-light: #f8fafc;
-            --admin-dark: #111827;
         }
 
         body {
@@ -107,7 +106,8 @@
 
         /* --- Admin Specific --- */
         .admin-stat-card { border-left: 4px solid var(--primary-color); }
-        .admin-sidebar { background: var(--admin-dark); color: white; min-height: 100vh; }
+        .copyable { cursor: pointer; border-bottom: 1px dashed #ccc; }
+        .copyable:active { background-color: #e2e8f0; }
     </style>
 </head>
 <body>
@@ -345,8 +345,10 @@
                                     <tr>
                                         <th>الاسم</th>
                                         <th>النوع</th>
-                                        <th>البريد</th>
+                                        <th>رقم الهاتف</th> <!-- تمت الإضافة -->
+                                        <th>البريد الإلكتروني</th>
                                         <th>الولاية</th>
+                                        <th>تاريخ الانضمام</th> <!-- تمت الإضافة -->
                                         <th>الحالة</th>
                                         <th>إجراء</th>
                                     </tr>
@@ -380,7 +382,6 @@
     </section>
 
     <!-- ================= MODALS ================= -->
-    <!-- Modal: Request Service -->
     <div class="modal fade" id="requestModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
@@ -482,9 +483,9 @@
         
         // --- DATA INIT ---
         const initialUsers = [
-            { id: 'c1', name: 'سارة محمد', email: 'nounou@test.com', pass: '123', role: 'caregiver', phone: '0550112233', wilaya: 'الجزائر', service: 'حضانتة منزلية', hasCert: true, photo: defaultAvatar, isBanned: false },
-            { id: 'c2', name: 'أمينة بن علي', email: 'amina@test.com', pass: '123', role: 'caregiver', phone: '0660445566', wilaya: 'وهران', service: 'أخصائية نطق', hasCert: true, photo: defaultAvatar, isBanned: false },
-            { id: 'p1', name: 'أحمد الولي', email: 'parent@test.com', pass: '123', role: 'parent', phone: '0555000000', wilaya: 'الجزائر', photo: defaultAvatar, isBanned: false }
+            { id: 'c1', name: 'سارة محمد', email: 'nounou@test.com', pass: '123', role: 'caregiver', phone: '0550112233', wilaya: 'الجزائر', service: 'حضانتة منزلية', hasCert: true, photo: defaultAvatar, isBanned: false, createdAt: '2023-10-01' },
+            { id: 'c2', name: 'أمينة بن علي', email: 'amina@test.com', pass: '123', role: 'caregiver', phone: '0660445566', wilaya: 'وهران', service: 'أخصائية نطق', hasCert: true, photo: defaultAvatar, isBanned: false, createdAt: '2023-11-15' },
+            { id: 'p1', name: 'أحمد الولي', email: 'parent@test.com', pass: '123', role: 'parent', phone: '0555000000', wilaya: 'الجزائر', photo: defaultAvatar, isBanned: false, createdAt: '2024-01-20' }
         ];
 
         if (!localStorage.getItem('users')) localStorage.setItem('users', JSON.stringify(initialUsers));
@@ -569,7 +570,7 @@
             const newUser = {
                 id: 'u' + Date.now(), name: document.getElementById('regName').value, email: document.getElementById('regEmail').value,
                 phone: document.getElementById('regPhone').value, pass: document.getElementById('regPass').value, role: role,
-                wilaya: document.getElementById('regWilaya').value, photo: defaultAvatar, isBanned: false, createdAt: new Date().toISOString()
+                wilaya: document.getElementById('regWilaya').value, photo: defaultAvatar, isBanned: false, createdAt: new Date().toISOString().split('T')[0]
             };
             if (role === 'caregiver') {
                 newUser.service = document.getElementById('regService').value; newUser.hasCert = true; newUser.certName = document.getElementById('regCert').files[0]?.name || "وثيقة";
@@ -717,7 +718,7 @@
             // 2. Charts
             renderCharts(parents.length, caregivers.length, requests);
 
-            // 3. Users Table
+            // 3. Users Table (Updated with Phone)
             const userTable = document.getElementById('adminUsersTable');
             userTable.innerHTML = '';
             users.forEach(u => {
@@ -728,12 +729,15 @@
                     ? `<span class="badge bg-danger">محظور</span>` 
                     : `<span class="badge bg-success">نشط</span>`;
                 
+                // إضافة رقم الهاتف وتاريخ الانضمام
                 userTable.innerHTML += `
                     <tr>
-                        <td>${u.name}</td>
-                        <td>${u.role === 'parent' ? 'ولي' : 'مرافقة'}</td>
+                        <td class="fw-bold">${u.name}</td>
+                        <td>${u.role === 'parent' ? '<span class="badge bg-light text-primary border">ولي</span>' : '<span class="badge bg-light text-success border">مرافقة</span>'}</td>
+                        <td><a href="tel:${u.phone}" class="text-decoration-none text-dark copyable" dir="ltr">${u.phone}</a></td>
                         <td class="small text-muted">${u.email}</td>
                         <td>${u.wilaya}</td>
+                        <td class="small text-muted">${u.createdAt || 'غير محدد'}</td>
                         <td>${statusHtml}</td>
                         <td>${btnHtml}</td>
                     </tr>
@@ -743,7 +747,7 @@
             // 4. Requests Table
             const reqTable = document.getElementById('adminRequestsTable');
             reqTable.innerHTML = '';
-            requests.slice().reverse().forEach(r => { // Show newest first
+            requests.slice().reverse().forEach(r => { 
                 const cg = users.find(u => u.id === r.caregiverId) || {name: 'غير معروف'};
                 let statusClass = r.status === 'accepted' ? 'text-success' : r.status === 'rejected' ? 'text-danger' : 'text-warning';
                 reqTable.innerHTML += `
@@ -770,11 +774,9 @@
         };
 
         function renderCharts(parentsCount, caregiversCount, requests) {
-            // Destroy old charts if exist
             if(usersChartInstance) usersChartInstance.destroy();
             if(requestsChartInstance) requestsChartInstance.destroy();
 
-            // Users Pie Chart
             const ctxUsers = document.getElementById('usersChart').getContext('2d');
             usersChartInstance = new Chart(ctxUsers, {
                 type: 'doughnut',
@@ -789,7 +791,6 @@
                 options: { responsive: true, maintainAspectRatio: false }
             });
 
-            // Requests Status Chart
             const accepted = requests.filter(r => r.status === 'accepted').length;
             const rejected = requests.filter(r => r.status === 'rejected').length;
             const pending = requests.filter(r => r.status === 'pending').length;
