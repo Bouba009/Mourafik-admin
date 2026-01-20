@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>حضانة - طفلك في أيادي آمنة</title>
+    
+    <!-- Bootstrap 5 RTL -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Chart.js (للإحصائيات) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #1e293b;
+            --neon-green: #39ff14;
+            --accent-color: #10b981;
+            --gold: #f59e0b;
+            --bg-light: #f8fafc;
+            --admin-dark: #111827;
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg-light);
+            overflow-x: hidden;
+        }
+
+        /* --- Header Styling --- */
+        .hero-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            padding: 50px 0;
+            text-align: center;
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            margin-bottom: 30px;
+        }
+
+        .neon-text {
+            font-size: 3rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(57, 255, 20, 0.5);
+            margin-bottom: 5px;
+        }
+
+        .subtitle { color: #cbd5e1; font-size: 1.1rem; letter-spacing: 1px; font-weight: 300; }
+
+        /* --- Cards & UI Elements --- */
+        .custom-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid rgba(0,0,0,0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .role-selector {
+            cursor: pointer; border: 2px solid #e2e8f0; padding: 15px; border-radius: 12px; transition: all 0.2s; background: #fff;
+        }
+        .role-selector.active {
+            border-color: var(--accent-color); background-color: #ecfdf5; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        /* --- Animations --- */
+        .view-section { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- Mobile Responsive Table --- */
+        @media (max-width: 768px) {
+            .mobile-table thead { display: none; }
+            .mobile-table tbody tr {
+                display: block; background: white; margin-bottom: 15px; border-radius: 12px; padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #eee;
+            }
+            .mobile-table td {
+                display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border: none; border-bottom: 1px dashed #eee;
+            }
+            .mobile-table td:last-child { border-bottom: none; }
+            .mobile-table td::before {
+                content: attr(data-label); font-weight: bold; color: #64748b; font-size: 0.9rem;
+            }
+        }
+
+        .status-badge { padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; }
+        .bg-pending { background-color: #fff7ed; color: #c2410c; }
+        .bg-accepted { background-color: #f0fdf4; color: #15803d; }
+        .bg-rejected { background-color: #fef2f2; color: #b91c1c; }
+        
+        .profile-img-preview {
+            width: 100px; height: 100px; object-fit: cover; border-radius: 50%; border: 3px solid var(--accent-color);
+        }
+
+        /* --- Star Rating --- */
+        .star-rating i { color: #e2e8f0; cursor: pointer; transition: color 0.2s; font-size: 1.5rem; }
+        .star-rating i.active { color: var(--gold); }
+        .small-stars i { font-size: 0.9rem; color: var(--gold); }
+        .review-card { background: #f8fafc; border-radius: 10px; padding: 10px; margin-bottom: 10px; border-right: 3px solid var(--gold); }
+
+        /* --- Admin Specific --- */
+        .admin-stat-card { border-left: 4px solid var(--primary-color); }
+        .admin-sidebar { background: var(--admin-dark); color: white; min-height: 100vh; }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand bg-white shadow-sm sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-dark d-flex align-items-center" href="#" onclick="location.reload()">
+                <i class="bi bi-balloon-heart-fill text-success me-2 fs-4"></i> حضانة
+            </a>
+            <div class="d-flex align-items-center">
+                <button id="editProfileBtn" class="btn btn-outline-primary btn-sm me-2 d-none rounded-pill" onclick="openEditProfileModal()">
+                    <i class="bi bi-gear-fill"></i> <span class="d-none d-md-inline">إعدادات</span>
+                </button>
+                <span id="userInfo" class="text-secondary small fw-bold me-3 d-none d-md-block"></span>
+                <button id="logoutBtn" class="btn btn-light btn-sm text-danger border d-none fw-bold rounded-pill" onclick="logout()">
+                    <i class="bi bi-box-arrow-left"></i> <span class="d-none d-md-inline">خروج</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 1. AUTH SCREEN -->
+    <section id="authView" class="view-section active">
+        <header class="hero-header">
+            <div class="container">
+                <h1 class="neon-text">حضانة</h1>
+                <p class="subtitle">طفلك في أيادي آمنة</p>
+            </div>
+        </header>
+
+        <div class="container pb-5">
+            <div class="row justify-content-center">
+                <div class="col-md-8 col-lg-5">
+                    <div class="custom-card p-4">
+                        <ul class="nav nav-pills mb-4 nav-justified p-1 bg-light rounded-pill" role="tablist">
+                            <li class="nav-item"><button class="nav-link active rounded-pill" data-bs-toggle="pill" data-bs-target="#login-content">دخول</button></li>
+                            <li class="nav-item"><button class="nav-link rounded-pill" data-bs-toggle="pill" data-bs-target="#register-content">جديد</button></li>
+                        </ul>
+                        
+                        <div class="tab-content">
+                            <!-- Login -->
+                            <div class="tab-pane fade show active" id="login-content">
+                                <form id="loginForm">
+                                    <div class="mb-3"><input type="text" class="form-control" id="loginEmail" required placeholder="name@example.com"></div>
+                                    <div class="mb-4"><input type="password" class="form-control" id="loginPass" required placeholder="كلمة المرور"></div>
+                                    <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-bold shadow-sm">تسجيل الدخول</button>
+                                </form>
+                                <div class="mt-4 text-center p-3 bg-light rounded small text-muted border border-dashed">
+                                    <strong>حسابات للتجربة:</strong><br>
+                                    أدمن: <code>admin</code> / <code>abobob123</code><br>
+                                    ولي: <code>parent@test.com</code> / <code>123</code><br>
+                                    مرافقة: <code>nounou@test.com</code> / <code>123</code>
+                                </div>
+                            </div>
+                            <!-- Register -->
+                            <div class="tab-pane fade" id="register-content">
+                                <form id="registerForm">
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6">
+                                            <div class="role-selector text-center active" onclick="selectRole('parent', this)">
+                                                <i class="bi bi-person-fill fs-3 text-primary"></i> <div class="small fw-bold mt-1">ولي أمر</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="role-selector text-center" onclick="selectRole('caregiver', this)">
+                                                <i class="bi bi-heart-pulse-fill fs-3 text-danger"></i> <div class="small fw-bold mt-1">مرافقة</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" id="regRole" value="parent">
+                                    <div class="mb-2"><input type="text" class="form-control" id="regName" placeholder="الاسم الكامل" required></div>
+                                    <div class="mb-2"><input type="email" class="form-control" id="regEmail" placeholder="البريد الإلكتروني" required></div>
+                                    <div class="mb-2"><input type="tel" class="form-control" id="regPhone" placeholder="رقم الهاتف" required></div>
+                                    <div class="mb-2"><input type="password" class="form-control" id="regPass" placeholder="كلمة المرور" required></div>
+                                    <div class="mb-2">
+                                        <select class="form-select" id="regWilaya" required>
+                                            <option value="" disabled selected>اختر الولاية</option>
+                                            <option value="الجزائر">الجزائر</option>
+                                            <option value="البليدة">البليدة</option>
+                                            <option value="تيبازة">تيبازة</option>
+                                            <option value="وهران">وهران</option>
+                                            <option value="قسنطينة">قسنطينة</option>
+                                            <option value="بومرداس">بومرداس</option>
+                                        </select>
+                                    </div>
+                                    <div id="caregiverFields" class="d-none mt-3 p-3 bg-light rounded border">
+                                        <div class="mb-2">
+                                            <label class="small fw-bold">نوع الخدمة</label>
+                                            <select class="form-select" id="regService">
+                                                <option value="حضانتة منزلية">حضانة منزلية</option>
+                                                <option value="أخصائية نطق">أخصائية نطق</option>
+                                                <option value="رعاية أطفال التوحد">رعاية أطفال التوحد</option>
+                                                <option value="دروس خصوصية">دروس خصوصية</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-0">
+                                            <label class="small fw-bold">رفع الشهادة (PDF)</label>
+                                            <input type="file" class="form-control" id="regCert" accept=".pdf">
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-success w-100 mt-3 py-2 fw-bold">إنشاء حساب</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. PARENT VIEW -->
+    <section id="parentView" class="view-section">
+        <div class="container py-4">
+            <h4 class="fw-bold text-primary mb-4"><i class="bi bi-search"></i> ابحث عن مرافقة</h4>
+            <div class="custom-card p-3 mb-4">
+                <div class="row g-2">
+                    <div class="col-6 col-md-3">
+                        <select class="form-select" id="searchWilaya">
+                            <option value="الكل">كل الولايات</option>
+                            <option value="الجزائر">الجزائر</option>
+                            <option value="البليدة">البليدة</option>
+                            <option value="تيبازة">تيبازة</option>
+                            <option value="وهران">وهران</option>
+                            <option value="قسنطينة">قسنطينة</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <select class="form-select" id="searchService">
+                            <option value="الكل">كل الخدمات</option>
+                            <option value="حضانتة منزلية">حضانة منزلية</option>
+                            <option value="أخصائية نطق">أخصائية نطق</option>
+                            <option value="دروس خصوصية">دروس خصوصية</option>
+                        </select>
+                    </div>
+                    <div class="col-8 col-md-4"><input type="number" class="form-control" id="searchAge" placeholder="عمر الطفل"></div>
+                    <div class="col-4 col-md-2"><button class="btn btn-primary w-100 fw-bold" onclick="performSearch()">بحث</button></div>
+                </div>
+            </div>
+            <div class="row g-3 mb-5" id="resultsArea"></div>
+            <h5 class="fw-bold border-bottom pb-2 mb-3">طلباتي السابقة</h5>
+            <div class="custom-card p-0">
+                <table class="table table-hover mb-0 mobile-table">
+                    <thead class="table-light"><tr><th>المرافقة</th><th>الخدمة</th><th>الحالة</th><th>الإجراء</th></tr></thead>
+                    <tbody id="myRequestsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. CAREGIVER VIEW -->
+    <section id="caregiverView" class="view-section">
+        <div class="container py-4">
+            <div class="custom-card p-3 mb-4 d-flex align-items-center bg-white border-start border-4 border-success">
+                <img id="dashboardProfileImg" src="" width="70" height="70" class="rounded-circle bg-light border p-1 me-3 object-fit-cover">
+                <div class="flex-grow-1">
+                    <h5 class="mb-1 fw-bold" id="cgNameProfile">الاسم</h5>
+                    <div class="small-stars mb-1" id="cgRatingProfile"></div>
+                    <p class="mb-0 small text-muted">
+                        <i class="bi bi-geo-alt-fill text-danger"></i> <span id="cgWilayaProfile"></span> | 
+                        <i class="bi bi-briefcase-fill text-primary"></i> <span id="cgServiceProfile"></span>
+                    </p>
+                    <div id="cgCertStatus" class="mt-1 small"></div>
+                </div>
+                <div><button class="btn btn-outline-dark btn-sm rounded-pill" onclick="openEditProfileModal()"><i class="bi bi-pencil"></i> تعديل</button></div>
+            </div>
+            <h5 class="fw-bold mb-3"><i class="bi bi-inbox-fill text-primary"></i> الطلبات الواردة</h5>
+            <div class="custom-card p-0">
+                <table class="table mb-0 mobile-table align-middle">
+                    <thead class="table-light"><tr><th>الولي</th><th>الطفل</th><th>التفاصيل</th><th>الأيام</th><th>الإجراء</th></tr></thead>
+                    <tbody id="incomingRequestsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. ADMIN VIEW -->
+    <section id="adminView" class="view-section">
+        <div class="container-fluid">
+            <div class="row">
+                <!-- Main Content -->
+                <div class="col-12 py-4">
+                    <h3 class="fw-bold mb-4 text-primary">لوحة تحكم الإدارة <span class="badge bg-danger fs-6">Admin</span></h3>
+                    
+                    <!-- Statistics Cards -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3">
+                            <div class="custom-card p-3 admin-stat-card border-primary">
+                                <h6 class="text-muted small">عدد المستخدمين</h6>
+                                <h3 class="fw-bold mb-0" id="statTotalUsers">0</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="custom-card p-3 admin-stat-card border-success">
+                                <h6 class="text-muted small">المرافقات</h6>
+                                <h3 class="fw-bold mb-0" id="statCaregivers">0</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="custom-card p-3 admin-stat-card border-warning">
+                                <h6 class="text-muted small">الطلبات المقبولة</h6>
+                                <h3 class="fw-bold mb-0" id="statAcceptedRequests">0</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="custom-card p-3 admin-stat-card border-danger">
+                                <h6 class="text-muted small">المحظورين</h6>
+                                <h3 class="fw-bold mb-0" id="statBanned">0</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="custom-card p-4 h-100">
+                                <h5 class="fw-bold mb-3">توزيع المستخدمين</h5>
+                                <div style="height: 250px;"><canvas id="usersChart"></canvas></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="custom-card p-4 h-100">
+                                <h5 class="fw-bold mb-3">حالة الطلبات</h5>
+                                <div style="height: 250px;"><canvas id="requestsChart"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Users Management Table -->
+                    <div class="custom-card p-4 mb-4">
+                        <h5 class="fw-bold mb-3"><i class="bi bi-people-fill"></i> إدارة المستخدمين</h5>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>الاسم</th>
+                                        <th>النوع</th>
+                                        <th>البريد</th>
+                                        <th>الولاية</th>
+                                        <th>الحالة</th>
+                                        <th>إجراء</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminUsersTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Operations History Table -->
+                    <div class="custom-card p-4">
+                        <h5 class="fw-bold mb-3"><i class="bi bi-clock-history"></i> سجل الطلبات والقبول</h5>
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>رقم الطلب</th>
+                                        <th>الولي</th>
+                                        <th>المرافقة</th>
+                                        <th>الخدمة</th>
+                                        <th>الحالة</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminRequestsTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= MODALS ================= -->
+    <!-- Modal: Request Service -->
+    <div class="modal fade" id="requestModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold">تقديم طلب خدمة</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="sendRequestForm">
+                        <input type="hidden" id="targetCaregiverId">
+                        <div class="mb-3"><label class="form-label small fw-bold">اسم الطفل</label><input type="text" class="form-control" id="reqChildName" required></div>
+                        <div class="row">
+                            <div class="col-6 mb-3"><label class="form-label small fw-bold">العمر</label><input type="number" class="form-control" id="reqChildAge" required></div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold">المدة</label>
+                                <select class="form-select" id="reqDuration"><option>شهر</option><option>3 أشهر</option><option>سنة</option></select>
+                            </div>
+                        </div>
+                        <div class="mb-3"><label class="form-label small fw-bold">الأيام المفضلة</label><input type="text" class="form-control" id="reqDays" placeholder="مثال: الأحد إلى الخميس" required></div>
+                        <button type="submit" class="btn btn-primary w-100 fw-bold">تأكيد وإرسال</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Edit Profile -->
+    <div class="modal fade" id="editProfileModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold">تعديل البروفايل</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editProfileForm">
+                        <div class="text-center mb-3">
+                            <div class="position-relative d-inline-block">
+                                <img id="editImgPreview" src="" class="profile-img-preview">
+                                <label for="editProfilePic" class="position-absolute bottom-0 start-0 bg-primary text-white p-1 rounded-circle" style="cursor: pointer;"><i class="bi bi-camera-fill small"></i></label>
+                            </div>
+                            <input type="file" id="editProfilePic" class="d-none" accept="image/*">
+                        </div>
+                        <div class="mb-3"><label class="form-label small fw-bold">الاسم الكامل</label><input type="text" class="form-control" id="editName" required></div>
+                        <div class="mb-3"><label class="form-label small fw-bold">رقم الهاتف</label><input type="tel" class="form-control" id="editPhone" required></div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">الولاية</label>
+                            <select class="form-select" id="editWilaya" required>
+                                <option value="الجزائر">الجزائر</option><option value="البليدة">البليدة</option><option value="تيبازة">تيبازة</option><option value="وهران">وهران</option><option value="قسنطينة">قسنطينة</option><option value="بومرداس">بومرداس</option>
+                            </select>
+                        </div>
+                        <div id="caregiverEditFields" class="d-none border-top pt-3 mt-3">
+                            <h6 class="text-primary fw-bold mb-3">معلومات مهنية</h6>
+                            <div class="mb-3">
+                                <select class="form-select" id="editService"><option value="حضانتة منزلية">حضانة منزلية</option><option value="أخصائية نطق">أخصائية نطق</option><option value="رعاية أطفال التوحد">رعاية أطفال التوحد</option><option value="دروس خصوصية">دروس خصوصية</option></select>
+                            </div>
+                            <div class="mb-3"><label class="form-label small fw-bold">تحديث الشهادة (PDF)</label><input type="file" class="form-control" id="editCert" accept=".pdf"></div>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-bold mt-2">حفظ التغييرات</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Rate Caregiver -->
+    <div class="modal fade" id="rateModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-warning text-dark"><h5 class="modal-title fw-bold">تقييم المرافقة</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body text-center">
+                    <h6 id="rateCgName" class="mb-3"></h6>
+                    <div class="star-rating mb-3 d-flex justify-content-center gap-2" id="starContainer">
+                        <i class="bi bi-star-fill" data-val="1"></i><i class="bi bi-star-fill" data-val="2"></i><i class="bi bi-star-fill" data-val="3"></i><i class="bi bi-star-fill" data-val="4"></i><i class="bi bi-star-fill" data-val="5"></i>
+                    </div>
+                    <input type="hidden" id="ratingValue" value="0"><input type="hidden" id="rateRequestId"><input type="hidden" id="rateCaregiverId">
+                    <div class="mb-3"><textarea id="rateComment" class="form-control" rows="3" placeholder="اكتب رأيك وتجربتك هنا..."></textarea></div>
+                    <button onclick="submitReview()" class="btn btn-dark w-100">نشر التقييم</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: View Reviews -->
+    <div class="modal fade" id="reviewsListModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-light"><h5 class="modal-title fw-bold">آراء الأولياء</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="reviewsListBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const Toast = Swal.mixin({ toast: true, position: 'top-start', showConfirmButton: false, timer: 3000, timerProgressBar: true });
+        const defaultAvatar = "https://cdn-icons-png.flaticon.com/512/4042/4042356.png";
+        
+        // --- DATA INIT ---
+        const initialUsers = [
+            { id: 'c1', name: 'سارة محمد', email: 'nounou@test.com', pass: '123', role: 'caregiver', phone: '0550112233', wilaya: 'الجزائر', service: 'حضانتة منزلية', hasCert: true, photo: defaultAvatar, isBanned: false },
+            { id: 'c2', name: 'أمينة بن علي', email: 'amina@test.com', pass: '123', role: 'caregiver', phone: '0660445566', wilaya: 'وهران', service: 'أخصائية نطق', hasCert: true, photo: defaultAvatar, isBanned: false },
+            { id: 'p1', name: 'أحمد الولي', email: 'parent@test.com', pass: '123', role: 'parent', phone: '0555000000', wilaya: 'الجزائر', photo: defaultAvatar, isBanned: false }
+        ];
+
+        if (!localStorage.getItem('users')) localStorage.setItem('users', JSON.stringify(initialUsers));
+        if (!localStorage.getItem('requests')) localStorage.setItem('requests', JSON.stringify([]));
+        if (!localStorage.getItem('reviews')) localStorage.setItem('reviews', JSON.stringify([]));
+
+        const DB = {
+            getUsers: () => JSON.parse(localStorage.getItem('users')),
+            saveUser: (user) => { const u = DB.getUsers(); u.push(user); localStorage.setItem('users', JSON.stringify(u)); },
+            saveAllUsers: (users) => { localStorage.setItem('users', JSON.stringify(users)); },
+            updateUser: (updatedUser) => {
+                const users = DB.getUsers(); const idx = users.findIndex(u => u.id === updatedUser.id);
+                if(idx !== -1) { users[idx] = updatedUser; localStorage.setItem('users', JSON.stringify(users)); return true; }
+                return false;
+            },
+            getRequests: () => JSON.parse(localStorage.getItem('requests')),
+            saveRequest: (req) => { const r = DB.getRequests(); r.push(req); localStorage.setItem('requests', JSON.stringify(r)); },
+            updateRequestStatus: (reqId, status) => {
+                const r = DB.getRequests(); const idx = r.findIndex(x => x.id == reqId);
+                if (idx !== -1) { r[idx].status = status; localStorage.setItem('requests', JSON.stringify(r)); }
+            },
+            getReviews: () => JSON.parse(localStorage.getItem('reviews')),
+            saveReview: (review) => { const r = DB.getReviews(); r.push(review); localStorage.setItem('reviews', JSON.stringify(r)); }
+        };
+
+        let currentUser = null;
+        let usersChartInstance = null;
+        let requestsChartInstance = null;
+
+        // --- AUTH & NAV ---
+        function switchView(viewId) { document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active')); document.getElementById(viewId).classList.add('active'); }
+        window.selectRole = (role, elem) => {
+            document.querySelectorAll('.role-selector').forEach(el => el.classList.remove('active')); elem.classList.add('active');
+            document.getElementById('regRole').value = role;
+            role === 'caregiver' ? document.getElementById('caregiverFields').classList.remove('d-none') : document.getElementById('caregiverFields').classList.add('d-none');
+        };
+
+        function logout() {
+            currentUser = null; switchView('authView');
+            document.getElementById('logoutBtn').classList.add('d-none'); document.getElementById('editProfileBtn').classList.add('d-none');
+            document.getElementById('userInfo').innerText = ''; document.getElementById('loginForm').reset();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value; 
+            const pass = document.getElementById('loginPass').value;
+
+            // 1. Check Admin
+            if(email === 'admin' && pass === 'abobob123') {
+                currentUser = { name: 'Admin', role: 'admin' };
+                document.getElementById('logoutBtn').classList.remove('d-none');
+                document.getElementById('editProfileBtn').classList.add('d-none');
+                document.getElementById('userInfo').innerText = 'المسؤول';
+                loadAdminDashboard();
+                switchView('adminView');
+                Toast.fire({ icon: 'success', title: 'أهلاً بك أيها المسؤول' });
+                return;
+            }
+
+            // 2. Check User
+            const user = DB.getUsers().find(u => u.email === email && u.pass === pass);
+            if (user) { 
+                if(user.isBanned) {
+                    Swal.fire({ icon: 'error', title: 'حساب محظور', text: 'تم تعطيل حسابك من قبل الإدارة' });
+                    return;
+                }
+                currentUser = user; initSession(); 
+            } else { Toast.fire({ icon: 'error', title: 'بيانات غير صحيحة' }); }
+        });
+
+        function initSession() {
+            document.getElementById('logoutBtn').classList.remove('d-none'); document.getElementById('editProfileBtn').classList.remove('d-none');
+            document.getElementById('userInfo').innerText = currentUser.name; Toast.fire({ icon: 'success', title: `مرحباً ${currentUser.name}` });
+            if (currentUser.role === 'parent') { switchView('parentView'); performSearch(); loadMyRequests(); } 
+            else { switchView('caregiverView'); loadCaregiverDashboard(); }
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const role = document.getElementById('regRole').value;
+            const newUser = {
+                id: 'u' + Date.now(), name: document.getElementById('regName').value, email: document.getElementById('regEmail').value,
+                phone: document.getElementById('regPhone').value, pass: document.getElementById('regPass').value, role: role,
+                wilaya: document.getElementById('regWilaya').value, photo: defaultAvatar, isBanned: false, createdAt: new Date().toISOString()
+            };
+            if (role === 'caregiver') {
+                newUser.service = document.getElementById('regService').value; newUser.hasCert = true; newUser.certName = document.getElementById('regCert').files[0]?.name || "وثيقة";
+            }
+            DB.saveUser(newUser); Toast.fire({ icon: 'success', title: 'تم إنشاء الحساب' });
+            document.querySelector('[data-bs-target="#login-content"]').click(); document.getElementById('registerForm').reset();
+        });
+
+        // --- PARENT ---
+        function getRatingInfo(caregiverId) {
+            const reviews = DB.getReviews().filter(r => r.caregiverId === caregiverId);
+            if(reviews.length === 0) return { avg: 0, count: 0, html: '<small class="text-muted">جديد</small>' };
+            const avg = (reviews.reduce((a,b)=>a+b.stars, 0) / reviews.length).toFixed(1);
+            let starsHtml = '';
+            for(let i=1; i<=5; i++) starsHtml += i <= Math.round(avg) ? '<i class="bi bi-star-fill text-warning"></i>' : '<i class="bi bi-star text-muted"></i>';
+            return { avg: avg, count: reviews.length, html: `<div class="small-stars" style="cursor:pointer" onclick="showReviews('${caregiverId}')">${starsHtml} <span class="text-dark small">(${avg})</span></div>` };
+        }
+
+        function performSearch() {
+            const wilaya = document.getElementById('searchWilaya').value; const service = document.getElementById('searchService').value;
+            const caregivers = DB.getUsers().filter(u => u.role === 'caregiver' && !u.isBanned);
+            const filtered = caregivers.filter(c => (wilaya === 'الكل' || c.wilaya === wilaya) && (service === 'الكل' || c.service === service));
+            const container = document.getElementById('resultsArea'); container.innerHTML = '';
+            if (filtered.length === 0) { container.innerHTML = '<div class="col-12 text-center text-muted py-4">لا توجد نتائج مطابقة</div>'; return; }
+            filtered.forEach(c => {
+                const rating = getRatingInfo(c.id);
+                container.innerHTML += `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="custom-card p-3 h-100 d-flex flex-column text-center">
+                            <div class="mx-auto mb-2 position-relative">
+                                <img src="${c.photo}" class="profile-img-preview" style="width:80px;height:80px;border:none;">
+                                ${c.hasCert ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-success"><i class="bi bi-check-lg"></i></span>' : ''}
+                            </div>
+                            <h5 class="fw-bold text-dark mb-1">${c.name}</h5>
+                            <div class="mb-2">${rating.html} <small class="text-primary text-decoration-underline" style="cursor:pointer" onclick="showReviews('${c.id}')">${rating.count} تقييم</small></div>
+                            <div class="mb-3"><span class="badge bg-light text-dark border">${c.service}</span> <span class="badge bg-light text-dark border">${c.wilaya}</span></div>
+                            <button class="btn btn-outline-primary fw-bold mt-auto w-100" onclick="openRequestModal('${c.id}')"><i class="bi bi-send-fill"></i> تقديم طلب</button>
+                        </div>
+                    </div>`;
+            });
+        }
+        window.showReviews = (caregiverId) => {
+            const reviews = DB.getReviews().filter(r => r.caregiverId === caregiverId);
+            const body = document.getElementById('reviewsListBody'); body.innerHTML = '';
+            if(reviews.length === 0) { body.innerHTML = '<p class="text-center text-muted">لا توجد تقييمات بعد.</p>'; } 
+            else {
+                reviews.forEach(r => {
+                    let s = ''; for(let i=1;i<=5;i++) s += i<=r.stars ? '<i class="bi bi-star-fill"></i>' : '<i class="bi bi-star"></i>';
+                    body.innerHTML += `<div class="review-card"><div class="d-flex justify-content-between"><strong class="small">${r.parentName}</strong><div class="small-stars">${s}</div></div><p class="mb-0 small text-muted mt-1">${r.comment}</p></div>`;
+                });
+            }
+            new bootstrap.Modal(document.getElementById('reviewsListModal')).show();
+        };
+        window.openRequestModal = (id) => { document.getElementById('targetCaregiverId').value = id; new bootstrap.Modal(document.getElementById('requestModal')).show(); };
+        document.getElementById('sendRequestForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const req = {
+                id: Date.now(), parentId: currentUser.id, parentName: currentUser.name, parentPhone: currentUser.phone,
+                caregiverId: document.getElementById('targetCaregiverId').value, childName: document.getElementById('reqChildName').value,
+                childAge: document.getElementById('reqChildAge').value, serviceType: 'خدمة', days: document.getElementById('reqDays').value,
+                duration: document.getElementById('reqDuration').value, status: 'pending', isRated: false
+            };
+            DB.saveRequest(req); bootstrap.Modal.getInstance(document.getElementById('requestModal')).hide();
+            Swal.fire({ icon: 'success', title: 'تم إرسال الطلب!', confirmButtonColor: '#10b981' }); loadMyRequests(); document.getElementById('sendRequestForm').reset();
+        });
+        function loadMyRequests() {
+            const reqs = DB.getRequests().filter(r => r.parentId === currentUser.id);
+            const tbody = document.getElementById('myRequestsTable'); tbody.innerHTML = '';
+            const users = DB.getUsers();
+            reqs.forEach(r => {
+                const cg = users.find(u => u.id === r.caregiverId) || {name: 'غير معروف', photo: defaultAvatar};
+                let statusHtml = r.status === 'pending' ? '<span class="status-badge bg-pending">انتظار</span>' : r.status === 'accepted' ? '<span class="status-badge bg-accepted">مقبول</span>' : '<span class="status-badge bg-rejected">مرفوض</span>';
+                let actionHtml = '';
+                if(r.status === 'accepted') {
+                     actionHtml = `<a href="tel:${cg.phone}" class="btn btn-sm btn-success rounded-pill mb-1"><i class="bi bi-telephone"></i> اتصال</a>`;
+                     if(!r.isRated) { actionHtml += ` <button class="btn btn-sm btn-warning rounded-pill" onclick="openRateModal('${r.id}', '${cg.id}', '${cg.name}')"><i class="bi bi-star"></i> قيم الآن</button>`; } 
+                     else { actionHtml += ` <span class="badge bg-light text-warning border"><i class="bi bi-check-all"></i> تم التقييم</span>`; }
+                } else { actionHtml = '<span class="text-muted small">--</span>'; }
+                tbody.innerHTML += `<tr><td data-label="المرافقة"><img src="${cg.photo}" width="30" class="rounded-circle me-1"> ${cg.name}</td><td data-label="الخدمة">${r.childName} (${r.duration})</td><td data-label="الحالة">${statusHtml}</td><td data-label="الإجراء">${actionHtml}</td></tr>`;
+            });
+        }
+        document.querySelectorAll('#starContainer i').forEach(star => {
+            star.addEventListener('click', function() {
+                const val = this.getAttribute('data-val'); document.getElementById('ratingValue').value = val;
+                document.querySelectorAll('#starContainer i').forEach(s => { s.classList.remove('active', 'text-warning'); s.classList.add('text-muted'); if(s.getAttribute('data-val') <= val) { s.classList.add('active', 'text-warning'); s.classList.remove('text-muted'); } });
+            });
+        });
+        window.openRateModal = (reqId, cgId, cgName) => {
+            document.getElementById('rateRequestId').value = reqId; document.getElementById('rateCaregiverId').value = cgId; document.getElementById('rateCgName').innerText = `تقييم المرافقة: ${cgName}`;
+            document.getElementById('ratingValue').value = 0; document.getElementById('rateComment').value = '';
+            document.querySelectorAll('#starContainer i').forEach(s => { s.classList.remove('active', 'text-warning'); s.classList.add('text-muted'); });
+            new bootstrap.Modal(document.getElementById('rateModal')).show();
+        };
+        window.submitReview = () => {
+            const val = document.getElementById('ratingValue').value; const comment = document.getElementById('rateComment').value;
+            const cgId = document.getElementById('rateCaregiverId').value; const reqId = document.getElementById('rateRequestId').value;
+            if(val == 0) { Toast.fire({ icon: 'warning', title: 'يرجى اختيار عدد النجوم' }); return; }
+            const review = { id: Date.now(), caregiverId: cgId, parentName: currentUser.name, stars: parseInt(val), comment: comment, date: new Date().toISOString() };
+            DB.saveReview(review);
+            const reqs = DB.getRequests(); const idx = reqs.findIndex(r => r.id == reqId);
+            if(idx !== -1) { reqs[idx].isRated = true; localStorage.setItem('requests', JSON.stringify(reqs)); }
+            bootstrap.Modal.getInstance(document.getElementById('rateModal')).hide(); Swal.fire({ icon: 'success', title: 'شكراً لتقييمك!' }); loadMyRequests();
+        };
+
+        // --- CAREGIVER ---
+        function loadCaregiverDashboard() {
+            document.getElementById('dashboardProfileImg').src = currentUser.photo; document.getElementById('cgNameProfile').innerText = currentUser.name;
+            document.getElementById('cgWilayaProfile').innerText = currentUser.wilaya; document.getElementById('cgServiceProfile').innerText = currentUser.service;
+            const rating = getRatingInfo(currentUser.id); document.getElementById('cgRatingProfile').innerHTML = rating.html;
+            const reqs = DB.getRequests().filter(r => r.caregiverId === currentUser.id);
+            const tbody = document.getElementById('incomingRequestsTable'); tbody.innerHTML = '';
+            if (reqs.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">لا توجد طلبات جديدة</td></tr>'; return; }
+            reqs.forEach(r => {
+                let actions = '';
+                if(r.status === 'pending') {
+                    actions = `<button class="btn btn-sm btn-success rounded-pill me-1" onclick="handleReq(${r.id}, 'accepted')"><i class="bi bi-check-lg"></i></button><button class="btn btn-sm btn-danger rounded-pill" onclick="handleReq(${r.id}, 'rejected')"><i class="bi bi-x-lg"></i></button>`;
+                } else if (r.status === 'accepted') { actions = '<span class="text-success small fw-bold">مقبول</span>'; } 
+                else { actions = '<span class="text-danger small fw-bold">مرفوض</span>'; }
+                let parentInfo = r.parentName;
+                if(r.status === 'accepted') parentInfo += `<div class="mt-1"><a href="tel:${r.parentPhone}" class="badge bg-success text-decoration-none"><i class="bi bi-telephone"></i> ${r.parentPhone}</a></div>`;
+                tbody.innerHTML += `<tr><td data-label="الولي">${parentInfo}</td><td data-label="الطفل">${r.childName} (${r.childAge} سنة)</td><td data-label="التفاصيل" class="small text-muted">${r.duration}</td><td data-label="الأيام">${r.days}</td><td data-label="الإجراء">${actions}</td></tr>`;
+            });
+        }
+        window.handleReq = (id, status) => {
+            Swal.fire({ title: status === 'accepted' ? 'قبول الطلب؟' : 'رفض الطلب؟', icon: 'question', showCancelButton: true, confirmButtonColor: status === 'accepted' ? '#10b981' : '#ef4444' })
+            .then((result) => { if (result.isConfirmed) { DB.updateRequestStatus(id, status); loadCaregiverDashboard(); Toast.fire({ icon: 'success', title: 'تم تحديث الحالة' }); } });
+        };
+
+        // --- ADMIN DASHBOARD LOGIC ---
+        function loadAdminDashboard() {
+            const users = DB.getUsers();
+            const requests = DB.getRequests();
+
+            // 1. Stats
+            const caregivers = users.filter(u => u.role === 'caregiver');
+            const parents = users.filter(u => u.role === 'parent');
+            const banned = users.filter(u => u.isBanned).length;
+            const accepted = requests.filter(r => r.status === 'accepted').length;
+
+            document.getElementById('statTotalUsers').innerText = users.length;
+            document.getElementById('statCaregivers').innerText = caregivers.length;
+            document.getElementById('statAcceptedRequests').innerText = accepted;
+            document.getElementById('statBanned').innerText = banned;
+
+            // 2. Charts
+            renderCharts(parents.length, caregivers.length, requests);
+
+            // 3. Users Table
+            const userTable = document.getElementById('adminUsersTable');
+            userTable.innerHTML = '';
+            users.forEach(u => {
+                const btnHtml = u.isBanned 
+                    ? `<button class="btn btn-sm btn-success" onclick="toggleBan('${u.id}')">فك الحظر</button>` 
+                    : `<button class="btn btn-sm btn-outline-danger" onclick="toggleBan('${u.id}')">حظر</button>`;
+                const statusHtml = u.isBanned 
+                    ? `<span class="badge bg-danger">محظور</span>` 
+                    : `<span class="badge bg-success">نشط</span>`;
+                
+                userTable.innerHTML += `
+                    <tr>
+                        <td>${u.name}</td>
+                        <td>${u.role === 'parent' ? 'ولي' : 'مرافقة'}</td>
+                        <td class="small text-muted">${u.email}</td>
+                        <td>${u.wilaya}</td>
+                        <td>${statusHtml}</td>
+                        <td>${btnHtml}</td>
+                    </tr>
+                `;
+            });
+
+            // 4. Requests Table
+            const reqTable = document.getElementById('adminRequestsTable');
+            reqTable.innerHTML = '';
+            requests.slice().reverse().forEach(r => { // Show newest first
+                const cg = users.find(u => u.id === r.caregiverId) || {name: 'غير معروف'};
+                let statusClass = r.status === 'accepted' ? 'text-success' : r.status === 'rejected' ? 'text-danger' : 'text-warning';
+                reqTable.innerHTML += `
+                    <tr>
+                        <td>#${r.id.toString().slice(-4)}</td>
+                        <td>${r.parentName}</td>
+                        <td>${cg.name}</td>
+                        <td>${r.serviceType}</td>
+                        <td class="fw-bold ${statusClass}">${r.status === 'accepted' ? 'مقبول' : r.status === 'rejected' ? 'مرفوض' : 'انتظار'}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        window.toggleBan = (userId) => {
+            const users = DB.getUsers();
+            const user = users.find(u => u.id === userId);
+            if(user) {
+                user.isBanned = !user.isBanned;
+                DB.saveAllUsers(users);
+                loadAdminDashboard();
+                Toast.fire({ icon: user.isBanned ? 'warning' : 'success', title: user.isBanned ? 'تم حظر المستخدم' : 'تم فك الحظر' });
+            }
+        };
+
+        function renderCharts(parentsCount, caregiversCount, requests) {
+            // Destroy old charts if exist
+            if(usersChartInstance) usersChartInstance.destroy();
+            if(requestsChartInstance) requestsChartInstance.destroy();
+
+            // Users Pie Chart
+            const ctxUsers = document.getElementById('usersChart').getContext('2d');
+            usersChartInstance = new Chart(ctxUsers, {
+                type: 'doughnut',
+                data: {
+                    labels: ['أولياء', 'مرافقات'],
+                    datasets: [{
+                        data: [parentsCount, caregiversCount],
+                        backgroundColor: ['#3b82f6', '#10b981'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Requests Status Chart
+            const accepted = requests.filter(r => r.status === 'accepted').length;
+            const rejected = requests.filter(r => r.status === 'rejected').length;
+            const pending = requests.filter(r => r.status === 'pending').length;
+
+            const ctxReq = document.getElementById('requestsChart').getContext('2d');
+            requestsChartInstance = new Chart(ctxReq, {
+                type: 'doughnut',
+                data: {
+                    labels: ['مقبول', 'مرفوض', 'انتظار'],
+                    datasets: [{
+                        data: [accepted, rejected, pending],
+                        backgroundColor: ['#10b981', '#ef4444', '#f59e0b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        // --- EDIT PROFILE ---
+        document.getElementById('editProfilePic').addEventListener('change', function(e) {
+            const file = e.target.files[0]; if (file) { const reader = new FileReader(); reader.onload = function(e) { document.getElementById('editImgPreview').src = e.target.result; }; reader.readAsDataURL(file); }
+        });
+        window.openEditProfileModal = () => {
+            if(!currentUser) return;
+            document.getElementById('editName').value = currentUser.name; document.getElementById('editPhone').value = currentUser.phone;
+            document.getElementById('editWilaya').value = currentUser.wilaya; document.getElementById('editImgPreview').src = currentUser.photo;
+            if(currentUser.role === 'caregiver') {
+                document.getElementById('caregiverEditFields').classList.remove('d-none'); document.getElementById('editService').value = currentUser.service;
+            } else { document.getElementById('caregiverEditFields').classList.add('d-none'); }
+            new bootstrap.Modal(document.getElementById('editProfileModal')).show();
+        };
+        document.getElementById('editProfileForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            currentUser.name = document.getElementById('editName').value; currentUser.phone = document.getElementById('editPhone').value;
+            currentUser.wilaya = document.getElementById('editWilaya').value;
+            const imgSrc = document.getElementById('editImgPreview').src; if(imgSrc && imgSrc !== window.location.href) currentUser.photo = imgSrc;
+            if(currentUser.role === 'caregiver') { currentUser.service = document.getElementById('editService').value; }
+            DB.updateUser(currentUser); document.getElementById('userInfo').innerText = currentUser.name;
+            if(currentUser.role === 'caregiver') loadCaregiverDashboard(); else performSearch();
+            bootstrap.Modal.getInstance(document.getElementById('editProfileModal')).hide(); Swal.fire({ icon: 'success', title: 'تم حفظ التعديلات' });
+        });
+    </script>
+</body>
+</html>
